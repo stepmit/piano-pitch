@@ -181,7 +181,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
     if(an) { loop(); return; }
     try{
       if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) throw new Error('nomic');
-      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
     }catch(e){
       $('tv').hidden=true; $('err').hidden=false;
       $('err').textContent='The microphone is blocked here, so the tuner cannot listen. Open this page in Safari or Chrome from a hosted https link and allow microphone access. The tone generator works everywhere.';
@@ -197,17 +197,17 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 
   function detect(x,sr){
     let e=0; for(let i=0;i<x.length;i++) e+=x[i]*x[i];
-    if(Math.sqrt(e/x.length)<0.006) return null;
-    const minLag=Math.floor(sr/1500), maxLag=Math.min(Math.floor(sr/45),x.length-3073);
-    const N=3072, ns=new Float32Array(maxLag+2);
+    if(Math.sqrt(e/x.length)<0.0005) return null;
+    const minLag=Math.floor(sr/1500), maxLag=Math.floor(sr/45);
+    const N=Math.min(4096,x.length-maxLag-2), ns=new Float32Array(maxLag+2);
     let best=0;
     for(let l=minLag;l<=maxLag;l++){
       let r=0,m=0;
       for(let i=0;i<N;i++){const a=x[i],b=x[i+l]; r+=a*b; m+=a*a+b*b;}
       const v=m>0?2*r/m:0; ns[l]=v; if(v>best) best=v;
     }
-    if(best<0.8) return null;
-    const th=best*0.93;
+    if(best<0.6) return null;
+    const th=best*0.9;
     for(let l=minLag+1;l<maxLag;l++){
       if(ns[l]>=th&&ns[l]>ns[l-1]&&ns[l]>=ns[l+1]){
         const a=ns[l-1],b=ns[l],c=ns[l+1], d=a-2*b+c;
@@ -228,10 +228,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
     const f=detect(buf,ac.sampleRate);
     if(f&&f>40&&f<1600){
       if(hist.length&&Math.abs(12*Math.log2(f/median(hist)))>1.5) hist=[];
-      hist.push(f); if(hist.length>6) hist.shift();
+      hist.push(f); if(hist.length>8) hist.shift();
       lastGood=now; lastF=median(hist);
     }
-    const live=now-lastGood<700;
+    const live=now-lastGood<2500;
     if(!lastF){ return; }
     show(lastF,live);
   }
