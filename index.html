@@ -86,7 +86,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
       <div class="scale" aria-hidden="true"><span>−50¢</span><span>0</span><span>+50¢</span></div>
       <div class="cents" id="ct">–</div>
       <div class="rd">
-        <div><b id="fr">–</b><span>Heard (Hz)</span></div>
+        <div><b id="fr">–</b><span id="frl">Heard (Hz)</span></div>
         <div><b id="ia">–</b><span>Instrument A4 (Hz)</span></div>
       </div>
       <button class="use" id="use" disabled>Use as tone reference</button>
@@ -246,8 +246,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
     const c=Math.max(-50,Math.min(50,cents));
     $('nd').style.left=(50+c)+'%';
     $('nd').style.background=Math.abs(cents)<=3?'var(--acc)':Math.abs(cents)<=15?'var(--ink)':'var(--warn)';
-    $('ct').textContent=(cents>0?'+':cents<0?'−':'')+Math.abs(cents).toFixed(1)+'¢';
+    const target=a4()*Math.pow(2,(n-69)/12), dHz=f-target;
+    const sg=v=>(v>0?'+':v<0?'−':'');
+    $('ct').innerHTML=sg(cents)+Math.abs(cents).toFixed(1)+'¢ <span style="font-size:20px;color:var(--dim);font-weight:600">· '+sg(dHz)+Math.abs(dHz).toFixed(2)+' Hz</span>';
     $('fr').textContent=f.toFixed(1);
+    $('frl').textContent='Heard (Hz) · target '+target.toFixed(1);
     $('ia').textContent=inst.toFixed(1);
     $('status').textContent=live?'Listening · cents vs A4 = '+a4().toFixed(1):'Hold last reading · play a note';
     $('tv').classList.toggle('stale',!live);
